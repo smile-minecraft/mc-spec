@@ -14,6 +14,9 @@ import (
 func tempCache(t *testing.T) (*cache.Cache, string) {
 	t.Helper()
 	root := t.TempDir()
+	if resolved, err := filepath.EvalSymlinks(root); err == nil {
+		root = resolved
+	}
 	if inside, err := cache.InsideGitRepo(root); err == nil && inside {
 		// Some sandboxes mount the workspace as TMPDIR, which puts every
 		// temporary directory inside a checkout. The git containment rule is

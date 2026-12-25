@@ -69,7 +69,11 @@ func guardOutputDir(c *cache.Cache, dir string) (string, error) {
 		return "", fmt.Errorf("%w: %q", ErrUnsafeOutputDir, abs)
 	}
 
-	inside, err := repoProbe(resolved)
+	probePath := resolved
+	if info, statErr := os.Stat(resolved); statErr == nil && !info.IsDir() {
+		probePath = filepath.Dir(resolved)
+	}
+	inside, err := repoProbe(probePath)
 	if err != nil {
 		return "", err
 	}
