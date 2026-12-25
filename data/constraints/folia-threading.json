@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "core": "folia",
+  "category": "folia-threading",
+  "description": "Folia region-based threading safety boundaries. Violations throw UnsupportedOperationException or corrupt region state.",
+  "source": "Paper/Folia official documentation and Folia API Javadoc",
+  "rules": [
+    {
+      "constraint_key": "folia-no-bukkit-scheduler",
+      "category": "folia-threading",
+      "title": "Never use Bukkit.getScheduler() on Folia",
+      "body": "Bukkit.getScheduler() is unsupported on Folia and throws UnsupportedOperationException. Use RegionScheduler, EntityScheduler, GlobalRegionScheduler or AsyncScheduler obtained via Bukkit.getServer(), or the corresponding scheduler methods on Plugin. Schedule region-bound work with runAtFixedRate / runDelayed on the owning region scheduler.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/"
+    },
+    {
+      "constraint_key": "folia-scheduler-selection",
+      "category": "folia-threading",
+      "title": "Choose the scheduler that matches the task target",
+      "body": "Use RegionScheduler for tasks bound to a world coordinate (Location/World), EntityScheduler for entity-bound tasks, GlobalRegionScheduler for server-wide tick tasks that touch no region state, and AsyncScheduler for non-blocking I/O. The scheduler chosen determines which thread owns the task and which region locks are held.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/schedulers/"
+    },
+    {
+      "constraint_key": "folia-no-cross-region-block-access",
+      "category": "folia-threading",
+      "title": "Never access blocks or block state from another region",
+      "body": "Folia owns each world region by a separate thread. Reading or writing Block, BlockState, tile entities, chunk data or inventories of a location outside the currently owned region throws UnsupportedOperationException. Obtain the target via a task scheduled on the region owning that Location, and pass immutable snapshots between regions.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/thread-safety/"
+    },
+    {
+      "constraint_key": "folia-no-cross-region-entity-access",
+      "category": "folia-threading",
+      "title": "Never access entities or world state outside the owning region",
+      "body": "Entity methods, world entity lookups, spawn events and block modifications must execute on the thread owning that entity's current region. Do not hold an Entity reference and mutate it from another region's scheduled task. Use entity.getScheduler() for per-entity work and re-resolve entity state after teleports.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/thread-safety/"
+    },
+    {
+      "constraint_key": "folia-teleport-async",
+      "category": "folia-threading",
+      "title": "Use Entity.teleportAsync instead of Entity.teleport",
+      "body": "Entity.teleport(Location) and teleport(Location, TeleportCause) are unsupported on Folia because a teleport can cross region ownership. Use Entity.teleportAsync(Location) or Entity.teleportAsync(Location, TeleportCause) and handle the returned CompletableFuture; chain follow-up work on its completion rather than assuming immediate movement.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/thread-safety/"
+    },
+    {
+      "constraint_key": "folia-async-scheduler-no-world-state",
+      "category": "folia-threading",
+      "title": "AsyncScheduler tasks must never touch world or region state",
+      "body": "AsyncScheduler runs off the tick threads and is intended only for non-blocking I/O, database access and computation. Never read or mutate Bukkit world, block, entity, inventory or scheduler-owned state from an async task; hop back to the owning RegionScheduler or EntityScheduler first.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/schedulers/"
+    },
+    {
+      "constraint_key": "folia-sync-scheduler-tick-bound",
+      "category": "folia-threading",
+      "title": "Keep region-scheduled tasks short and tick-bound",
+      "body": "RegionScheduler, EntityScheduler and GlobalRegionScheduler tasks hold region locks for their duration. Avoid blocking I/O, long loops and sleeping inside them; offload blocking work to AsyncScheduler and re-enter the owning region before touching Bukkit state.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "warning",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/schedulers/"
+    },
+    {
+      "constraint_key": "folia-plugin-enable-disable-scheduling",
+      "category": "folia-threading",
+      "title": "Schedule startup and shutdown work through schedulers",
+      "body": "onEnable and onDisable are not guaranteed to run on a region thread. Do not touch world state directly there; schedule initialization with GlobalRegionScheduler or RegionScheduler and cancel or drain tasks during onDisable via the plugin's scheduler handles.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/"
+    },
+    {
+      "constraint_key": "folia-no-cross-region-event-assumption",
+      "category": "folia-threading",
+      "title": "Events fire on the region thread of their subject",
+      "body": "Do not assume an event handler can access every location named in the event. For events involving multiple positions or entities, schedule each access on its owning region and avoid synchronizing across region threads, which can deadlock.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/thread-safety/"
+    },
+    {
+      "constraint_key": "folia-cancel-tasks-on-disable",
+      "category": "folia-threading",
+      "title": "Cancel scheduled tasks when the plugin disables",
+      "body": "Track all scheduled RegionScheduler, EntityScheduler, GlobalRegionScheduler and AsyncScheduler tasks and cancel them in onDisable. Leaked tasks continue executing after plugin unload and hold region locks or reference stale plugin state.",
+      "core": "folia",
+      "applies_to": "folia",
+      "since_version": "1.19.4",
+      "severity": "warning",
+      "reference_url": "https://docs.papermc.io/folia/developer-guide/schedulers/"
+    }
+  ]
+}

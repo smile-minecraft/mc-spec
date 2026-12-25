@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "1.21.4",
+  "source": "curated protocol documentation",
+  "packets": {
+    "play/s2c/minecraft:give_item": {
+      "summary": "Sent when the server adds an item stack to an inventory slot.",
+      "fields": [
+        {
+          "name": "window_id",
+          "type": "varint",
+          "notes": "0 for the player inventory"
+        },
+        {
+          "name": "state_id",
+          "type": "varint"
+        },
+        {
+          "name": "slot",
+          "type": "short"
+        },
+        {
+          "name": "item",
+          "type": "slot",
+          "fields": [
+            {
+              "name": "count",
+              "type": "varint"
+            },
+            {
+              "name": "item_id",
+              "type": "varint"
+            }
+          ]
+        }
+      ]
+    },
+    "play/c2s/minecraft:interact": {
+      "summary": "Sent when the player interacts with an entity or a block.",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "varint"
+        },
+        {
+          "name": "action",
+          "type": "varint"
+        }
+      ]
+    },
+    "minecraft:pong_response": {
+      "summary": "Response to a ping request carrying the same payload.",
+      "fields": [
+        {
+          "name": "payload",
+          "type": "long"
+        }
+      ]
+    }
+  }
+}

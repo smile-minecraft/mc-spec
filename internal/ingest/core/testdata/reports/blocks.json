@@ -1,0 +1,51 @@
+{
+  "minecraft:air": {
+    "states": [
+      {
+        "id": 0,
+        "default": true
+      }
+    ]
+  },
+  "minecraft:oak_log": {
+    "properties": [
+      {
+        "name": "axis",
+        "values": [
+          "x",
+          "y",
+          "z"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "id": 118,
+        "default": true,
+        "properties": {
+          "axis": "y"
+        }
+      },
+      {
+        "id": 117,
+        "properties": {
+          "axis": "x"
+        }
+      },
+      {
+        "id": 119,
+        "properties": {
+          "axis": "z"
+        }
+      }
+    ]
+  },
+  "minecraft:stone": {
+    "states": [
+      {
+        "id": 1,
+        "default": true
+      }
+    ]
+  }
+}

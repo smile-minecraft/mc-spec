@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "core": "vanilla",
+  "category": "vanilla-data-components",
+  "description": "Vanilla 1.20.5+ Data Components migration rules replacing legacy ItemStack NBT tags, plus related protocol and registry constraints.",
+  "source": "Java Edition 1.20.5 / 1.21 vanilla data pack and protocol changes",
+  "rules": [
+    {
+      "constraint_key": "vanilla-itemstack-nbt-to-components",
+      "category": "vanilla-data-components",
+      "title": "ItemStack NBT tags are replaced by Data Components in 1.20.5+",
+      "body": "From 1.20.5 the ItemStack tag compound is gone. ItemStack data is carried by the component map (DataComponentMap) and serialized as {\"id\": \"minecraft:diamond_sword\", \"count\": 1, \"components\": {\"minecraft:damage\": 5}}. Use components instead of tag for /give, loot tables, recipes and packet payloads.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia",
+      "since_version": "1.20.5",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Data_component_format"
+    },
+    {
+      "constraint_key": "vanilla-custommodeldata-component",
+      "category": "vanilla-data-components",
+      "title": "CustomModelData moved into the minecraft:custom_model_data component",
+      "body": "The legacy tag path ExtraAttributes or CustomModelData NBT is replaced by the minecraft:custom_model_data component. In 1.21.4+ the component accepts floats, flags, strings and colors as a structured object rather than a single integer.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia",
+      "since_version": "1.20.5",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Data_component_format#custom_model_data"
+    },
+    {
+      "constraint_key": "vanilla-attributemodifiers-component",
+      "category": "vanilla-data-components",
+      "title": "Attribute modifiers use minecraft:attribute_modifiers with an identifier field",
+      "body": "Attribute modifiers no longer live under AttributeModifiers NBT with a UUID. The minecraft:attribute_modifiers component stores a list of {type, id, amount, operation, slot}, where id is a resource location. Migrate UUID-keyed modifiers to namespaced ids and update any code that reads UUIDs.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia",
+      "since_version": "1.20.5",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Data_component_format#attribute_modifiers"
+    },
+    {
+      "constraint_key": "vanilla-potioncontents-component",
+      "category": "vanilla-data-components",
+      "title": "Potion data moved to the minecraft:potion_contents component",
+      "body": "Potion, custom potion effects and custom potion color are stored in the minecraft:potion_contents component as {potion, custom_effects, custom_color} instead of the Potion tag string. Item names and lore use minecraft:item_name and minecraft:lore with text components.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia",
+      "since_version": "1.20.5",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Data_component_format#potion_contents"
+    },
+    {
+      "constraint_key": "vanilla-enchantments-component",
+      "category": "vanilla-data-components",
+      "title": "Enchantments are stored in minecraft:enchantments and minecraft:stored_enchantments",
+      "body": "The Enchantments list of {id, lvl} is replaced by the minecraft:enchantments component using a levels map keyed by enchantment id, and enchanted books use minecraft:stored_enchantments. Read enchantments from the component map, never from tag.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia",
+      "since_version": "1.20.5",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Data_component_format#enchantments"
+    },
+    {
+      "constraint_key": "vanilla-component-patch-removal",
+      "category": "vanilla-data-components",
+      "title": "Removing a default component requires an explicit removal marker",
+      "body": "Omitting a component from the components map leaves the item default in place. To strip a default component use the removal syntax {\"!minecraft:damage\": {}} in commands or the DataComponentPatch builder API. Do not assume an absent key means removed.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia",
+      "since_version": "1.20.5",
+      "severity": "warning",
+      "reference_url": "https://minecraft.wiki/w/Data_component_format"
+    },
+    {
+      "constraint_key": "vanilla-data-pack-format-version",
+      "category": "vanilla-data-components",
+      "title": "Bump the data pack pack_format when migrating to components",
+      "body": "Data packs that still emit ItemStack tag NBT silently lose their data after 1.20.5 because unknown keys are dropped. Bump pack_format and the supported_formats range alongside the component migration and validate with a datapack load.",
+      "core": "vanilla",
+      "applies_to": "vanilla",
+      "since_version": "1.20.5",
+      "severity": "warning",
+      "reference_url": "https://minecraft.wiki/w/Data_pack#Pack_format"
+    },
+    {
+      "constraint_key": "vanilla-registry-protocol-id-stability",
+      "category": "vanilla-data-components",
+      "title": "Registry protocol ids are per-version and must not be hard-coded",
+      "body": "Numeric registry ids (blocks, items, entities, biomes, particles) shift between versions. Always resolve an id from the version specific registries.json report or a registry lookup instead of hard-coding the numeric value.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia,pumpkinmc",
+      "since_version": "1.13",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Java_Edition_protocol"
+    },
+    {
+      "constraint_key": "vanilla-packet-id-state-scoped",
+      "category": "vanilla-data-components",
+      "title": "Packet ids are scoped to protocol state and direction",
+      "body": "The same numeric packet id is reused across handshake, status, login, configuration and play states and differs per direction (clientbound vs serverbound). Key every lookup by (state, direction, packet_id) and never by id alone.",
+      "core": "vanilla",
+      "applies_to": "vanilla,paper,folia,pumpkinmc",
+      "since_version": "1.20.2",
+      "severity": "error",
+      "reference_url": "https://minecraft.wiki/w/Java_Edition_protocol"
+    }
+  ]
+}

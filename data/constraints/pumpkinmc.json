@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "core": "pumpkinmc",
+  "category": "pumpkinmc",
+  "description": "PumpkinMC Rust server constraints: ECS scheduling, protocol parity with vanilla, and resource/world ownership rules.",
+  "source": "PumpkinMC official documentation and Rustdoc",
+  "rules": [
+    {
+      "constraint_key": "pumpkinmc-ecs-system-parallelism",
+      "category": "pumpkinmc",
+      "title": "Declare ECS system queries so the scheduler can prove disjoint access",
+      "body": "PumpkinMC runs systems as an ECS schedule. Two systems may run in parallel only when their queries access disjoint resources and components. Split a monolithic system into smaller systems with narrow queries instead of locking a resource inside one large system.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "0.1",
+      "severity": "warning",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    },
+    {
+      "constraint_key": "pumpkinmc-no-blocking-in-tick-system",
+      "category": "pumpkinmc",
+      "title": "Never block inside a tick system",
+      "body": "Tick systems run inside the server schedule and blocking them stalls the tick loop. Perform file, network and database work on a dedicated async task or thread pool and feed results back through a channel or resource that the tick system drains.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "0.1",
+      "severity": "error",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    },
+    {
+      "constraint_key": "pumpkinmc-protocol-parity-vanilla",
+      "category": "pumpkinmc",
+      "title": "Keep packet encoding byte-identical with the vanilla version",
+      "body": "PumpkinMC targets vanilla protocol compatibility. Every packet field must be encoded in the exact vanilla order and width for the targeted vanilla version, including varint length prefixes and component encodings. Validate changes against a real vanilla client rather than assuming parity.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "0.1",
+      "severity": "error",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    },
+    {
+      "constraint_key": "pumpkinmc-chunk-data-ownership",
+      "category": "pumpkinmc",
+      "title": "Access chunk data through the owning world resource",
+      "body": "Chunk and block data is owned by the world resource. Do not keep raw chunk pointers across await points or system boundaries; re-resolve the chunk from the world handle inside the system that mutates it.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "0.1",
+      "severity": "error",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    },
+    {
+      "constraint_key": "pumpkinmc-registry-lookup-by-identifier",
+      "category": "pumpkinmc",
+      "title": "Resolve blocks and items by namespaced identifier, not numeric id",
+      "body": "Registries in PumpkinMC are keyed by namespaced identifiers such as minecraft:stone. Numeric ids are a wire-level detail that changes between versions; convert at the protocol boundary only.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "0.1",
+      "severity": "warning",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    },
+    {
+      "constraint_key": "pumpkinmc-data-components-support",
+      "category": "pumpkinmc",
+      "title": "Model item data with 1.20.5+ Data Components",
+      "body": "PumpkinMC targets modern protocol versions where ItemStack payloads carry the component patch. Do not reintroduce legacy NBT tag parsing for item data; implement the component format for the targeted version.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "1.20.5",
+      "severity": "error",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    },
+    {
+      "constraint_key": "pumpkinmc-feature-parity-check",
+      "category": "pumpkinmc",
+      "title": "Treat vanilla behaviour as the specification for unported features",
+      "body": "When a vanilla mechanic is not yet ported, verify behaviour against the vanilla server instead of inventing a variant. Record the divergence explicitly so it is not mistaken for intended behaviour.",
+      "core": "pumpkinmc",
+      "applies_to": "pumpkinmc",
+      "since_version": "0.1",
+      "severity": "warning",
+      "reference_url": "https://docs.pumpkinmc.org/"
+    }
+  ]
+}
