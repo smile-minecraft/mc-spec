@@ -1,0 +1,93 @@
+{{about|the damage mechanic|the status effect|Damage (status effect)}}
+{{Infobox mechanic
+| title = Damage
+| image = Heart.png
+| imagesize = 16px
+| caption = A full health bar
+| health = 20
+| armor = 30
+| stackable = Yes
+| hardness = 2
+}}
+'''Damage''' is the means by which [[Health|health]] is reduced in ''[[Minecraft]]''. Damage can be caused by [[mob]] attacks, [[falling]], [[lava]] and many other sources.{{only|java}}
+
+{{only|bedrock}} In Bedrock Edition, damage is applied in half-heart increments.
+{{exclusive|bedrock|In Bedrock Edition}} Creepers deal 22 damage on hard difficulty.
+{{only|java}} In Java Edition a player has 20 health points (10 hearts).
+
+== Damage types ==
+{| class="wikitable sortable"
+|+ Damage sources
+|-
+! Source !! Damage !! Bypasses armor
+|-
+| [[Fall damage]] || 1 per block || No
+|-
+| [[Lava]] || 4 per half second || No
+|-
+| [[Void]] || 4 per tick || Yes
+|}
+
+== Armor defense ==
+Armor reduces incoming damage. The reduction is computed with the formula
+<math>damage = damage \times \left(1 - \frac{\max(20 - armor, armor / 5)}{25}\right)</math>
+where ''armor'' is the total armor points of the player.
+
+The vanilla implementation is:
+
+<syntaxhighlight lang="java">
+public float getDamageAfterArmorAbsorb(DamageSource source, float damage) {
+    if (!source.isBypassArmor()) {
+        damage = CombatRules.getDamageAfterAbsorb(damage, armorValue, toughness);
+    }
+    return damage;
+}
+</syntaxhighlight>
+
+=== Toughness ===
+[[Armor toughness]] reduces the effectiveness of high damage hits.{{only|java|edition=java}} The effective armor value is <code>armor + 4 * toughness</code>.
+
+=== Protection enchantment ===
+* Protection reduces damage by 4% per level.
+* The cap is 80% at level 20.
+# Blast protection is additive with protection.
+
+== Bedrock Edition ==
+In Bedrock Edition, armor reduces damage by 4% per armor point, up to 80%.
+Bedrock Edition also uses a completely different damage pipeline.
+
+== Trivia ==
+* Creepers were added in [[Alpha]].
+* Damage used to be called "hurt".
+
+== Gallery ==
+<gallery>
+File:Heart.png|A health bar
+File:Damage.png|Damage particles
+</gallery>
+
+== History ==
+{| class="wikitable"
+! Version !! Change
+|-
+| Java Edition 1.0 || Added armor
+|-
+| Java Edition 1.9 || Added armor toughness
+|-
+| Java Edition 1.16 || Changed damage calculation
+|-
+| Bedrock Edition 1.2 || Changed everything
+|}
+
+== Issues ==
+{{issue list}}
+
+== References ==
+<references />
+
+== Navigation ==
+{{Navbox mechanics}}
+
+[[Category:Mechanics]]
+[[zh:伤害]]
+[[wikipedia:Health (gaming)|health]]
