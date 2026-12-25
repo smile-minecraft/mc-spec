@@ -1,0 +1,17 @@
+# mc-spec
+
+> Offline, sub-10ms read-only Minecraft knowledge engine (Go + pure-Go SQLite FTS5) with CLI and MCP server for protocol packets, registries, server APIs, cleaned wiki, and cross-version diffs.
+
+## Repository Overview
+
+- Language: Go (single static binary with `CGO_ENABLED=0`) + embedded pure-Go SQLite FTS5 (`modernc.org/sqlite`)
+- Role in `smile-minecraft` 4-repo topology: Read-only knowledge layer (alongside `mc-dev-serve`, `mc-asset`, and `BloodCraft`)
+- Offline knowledge packs: `core`, `wiki` (cleaned `minecraft.wiki`, CC BY-SA 3.0), `docs`, and strictly local-only `vanilla-src`
+- Planned CLI & MCP surface: `sync`, `index-vanilla`, `packet`, `registry`, `api`, `wiki`, `constraints`, `diff-version`, `vanilla`, `mcp`
+
+## Key Files
+
+- [README.md](./README.md): English overview, architecture, and planned CLI/MCP specification
+- [README.zh-TW.md](./README.zh-TW.md): Traditional Chinese overview
+- [cmd/mc-spec/main.go](./cmd/mc-spec/main.go): Binary entrypoint
+- [.github/workflows/ci.yml](./.github/workflows/ci.yml): Formatting, vet, race tests, and cross-platform static build checks

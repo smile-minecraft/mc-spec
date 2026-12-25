@@ -1,0 +1,47 @@
+# Internal development docs and specs (never push to remote)
+.project-doc/
+
+# Strictly local-only decompiled vanilla source indexes (never commit or redistribute)
+local-src/
+vanilla-src/
+
+# Local agent / workspace state
+.ultrawork/
+.smilework/
+.workbee/
+.honeycomb/
+
+# Local caches, SQLite knowledge packs, logs, and secrets
+.tmp/
+.cache/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+.env
+.env.*
+!.env.example
+
+# Build outputs
+/bin/
+/dist/
+/build/
+mc-spec
+mc-spec-builder
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
