@@ -28,8 +28,8 @@ vanilla-src/
 /bin/
 /dist/
 /build/
-mc-spec
-mc-spec-builder
+/mc-spec
+/mc-spec-builder
 *.exe
 *.dll
 *.so
