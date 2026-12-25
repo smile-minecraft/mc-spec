@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import sys
+import zlib
 
 RELEASE_KINDS = ("core", "wiki", "docs")
 MANIFEST = "manifest.json"
@@ -116,7 +117,7 @@ else:
                     fail("checksum file does not match %s" % asset)
             try:
                 plain = gzip.decompress(payload)
-            except Exception as error:  # noqa: BLE001 - the reason is reported
+            except (OSError, EOFError, zlib.error) as error:
                 fail("asset %s is not a gzip stream: %s" % (asset, error))
                 continue
             if not plain.startswith(SQLITE_MAGIC):
