@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "core": "paper",
+  "category": "paper-api",
+  "description": "Paper server API constraints: lifecycle, scheduler, configuration, and deprecated API replacement rules.",
+  "source": "PaperMC official documentation and Paper API Javadoc",
+  "rules": [
+    {
+      "constraint_key": "paper-scheduler-not-for-async-blocking",
+      "category": "paper-api",
+      "title": "Keep blocking work off the BukkitScheduler tick loop",
+      "body": "BukkitScheduler tasks run on the main server thread and delay ticks while they block. Offload network and file I/O to BukkitScheduler.runTaskAsynchronously and only touch world state back on the main thread.",
+      "core": "paper",
+      "applies_to": "paper",
+      "since_version": "1.13",
+      "severity": "warning",
+      "reference_url": "https://docs.papermc.io/paper/dev/api/scheduler/"
+    },
+    {
+      "constraint_key": "paper-lifecycle-no-world-access-in-onenable",
+      "category": "paper-api",
+      "title": "Defer world access out of onEnable",
+      "body": "Worlds are not fully loaded when onEnable runs. Schedule world-dependent initialization on the first tick with the scheduler instead of touching worlds, players or chunks directly inside onEnable.",
+      "core": "paper",
+      "applies_to": "paper",
+      "since_version": "1.13",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/paper/dev/plugin-yml/"
+    },
+    {
+      "constraint_key": "paper-configuration-api",
+      "category": "paper-api",
+      "title": "Use Adventure and the configuration API instead of legacy helpers",
+      "body": "Paper replaces legacy ChatColor and Bukkit configuration idioms with Adventure components (Component, MiniMessage) and the configuration API. Serialize user-facing text as Component and keep configuration keys in plugin.yml or a versioned YAML file.",
+      "core": "paper",
+      "applies_to": "paper",
+      "since_version": "1.16.5",
+      "severity": "warning",
+      "reference_url": "https://docs.papermc.io/paper/dev/components/"
+    },
+    {
+      "constraint_key": "paper-api-deprecation-tracking",
+      "category": "paper-api",
+      "title": "Replace deprecated Paper API before the next major bump",
+      "body": "Paper marks replaced API with @Deprecated and documents the replacement in Javadoc. Track deprecated symbols used by a plugin and migrate to the documented replacement instead of suppressing deprecation warnings.",
+      "core": "paper",
+      "applies_to": "paper",
+      "since_version": "1.19",
+      "severity": "warning",
+      "reference_url": "https://jd.papermc.io/paper/"
+    },
+    {
+      "constraint_key": "paper-async-chunk-loading",
+      "category": "paper-api",
+      "title": "Use Paper's async chunk and teleport helpers for cross-world work",
+      "body": "Paper provides asynchronous chunk loading and teleport helpers such as World.getChunkAtAsync and Entity.teleportAsync. Prefer them over forcing synchronous chunk loads inside tick-bound tasks, which stall the main thread.",
+      "core": "paper",
+      "applies_to": "paper",
+      "since_version": "1.13",
+      "severity": "warning",
+      "reference_url": "https://docs.papermc.io/paper/dev/api/"
+    },
+    {
+      "constraint_key": "paper-folia-compatible-scheduler",
+      "category": "paper-api",
+      "title": "Guard scheduler usage so a plugin can run on Folia",
+      "body": "Paper plugins that also target Folia must detect Folia at runtime (for example via the folia-supported flag in plugin.yml or a scheduler capability probe) and fall back to the region schedulers. Calling Bukkit.getScheduler() unconditionally breaks the plugin on Folia.",
+      "core": "paper",
+      "applies_to": "paper,folia",
+      "since_version": "1.19.4",
+      "severity": "error",
+      "reference_url": "https://docs.papermc.io/folia/"
+    },
+    {
+      "constraint_key": "paper-event-priority-and-cancel",
+      "category": "paper-api",
+      "title": "Declare event handlers with an explicit priority and ignoreCancelled flag",
+      "body": "Register listeners with @EventHandler(priority = EventPriority.X, ignoreCancelled = true) so handler ordering is explicit and cancelled events are skipped by default. Never rely on registration order for correctness.",
+      "core": "paper",
+      "applies_to": "paper",
+      "since_version": "1.13",
+      "severity": "warning",
+      "reference_url": "https://docs.papermc.io/paper/dev/event-listeners/"
+    }
+  ]
+}

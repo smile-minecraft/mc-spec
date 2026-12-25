@@ -1,0 +1,44 @@
+{
+  "minecraft:block": {
+    "default": "minecraft:air",
+    "protocol_id": 0,
+    "entries": {
+      "minecraft:air": {
+        "protocol_id": 0
+      },
+      "minecraft:oak_log": {
+        "protocol_id": 117
+      },
+      "minecraft:stone": {
+        "protocol_id": 1
+      }
+    }
+  },
+  "minecraft:entity_type": {
+    "default": "minecraft:pig",
+    "protocol_id": 0,
+    "entries": {
+      "minecraft:player": {
+        "protocol_id": 155
+      },
+      "minecraft:zombie": {
+        "protocol_id": 160
+      }
+    }
+  },
+  "minecraft:item": {
+    "default": "minecraft:air",
+    "protocol_id": 0,
+    "entries": {
+      "minecraft:diamond_sword": {
+        "protocol_id": 900
+      },
+      "minecraft:oak_planks": {
+        "protocol_id": 40
+      },
+      "minecraft:stone": {
+        "protocol_id": 1
+      }
+    }
+  }
+}
