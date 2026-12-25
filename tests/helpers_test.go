@@ -49,7 +49,7 @@ type fixture struct {
 
 // repoPath resolves a path relative to the module root. The tests package lives
 // one directory below it.
-func repoPath(t *testing.T, parts ...string) string {
+func repoPath(t testing.TB, parts ...string) string {
 	t.Helper()
 	segments := append([]string{".."}, parts...)
 	path := filepath.Join(segments...)
@@ -61,7 +61,7 @@ func repoPath(t *testing.T, parts ...string) string {
 
 // realTempDir returns a temporary directory with symlinks resolved, which keeps
 // the vanilla path guards happy on macOS where /var points at /private/var.
-func realTempDir(t *testing.T) string {
+func realTempDir(t testing.TB) string {
 	t.Helper()
 	dir := t.TempDir()
 	resolved, err := filepath.EvalSymlinks(dir)
@@ -73,7 +73,7 @@ func realTempDir(t *testing.T) string {
 
 // newFixture builds every knowledge pack of the fixture version into a fresh
 // temporary cache and records them in the cache manifest.
-func newFixture(t *testing.T) *fixture {
+func newFixture(t testing.TB) *fixture {
 	t.Helper()
 	ctx := context.Background()
 	root := realTempDir(t)
@@ -150,7 +150,7 @@ func newFixture(t *testing.T) *fixture {
 
 // addCoreVersion builds one core pack for version from reportsDir, installs
 // it under its pack path and records it in the cache manifest.
-func (f *fixture) addCoreVersion(t *testing.T, version, packVersion, reportsDir string) string {
+func (f *fixture) addCoreVersion(t testing.TB, version, packVersion, reportsDir string) string {
 	t.Helper()
 	ctx := context.Background()
 	buildDir := filepath.Join(f.Root, "build", "core-"+version)
@@ -192,7 +192,7 @@ func (f *fixture) addCoreVersion(t *testing.T, version, packVersion, reportsDir 
 
 // copyTree copies a directory tree so a test can mutate a reports fixture
 // without touching the repository.
-func copyTree(t *testing.T, src, dst string) {
+func copyTree(t testing.TB, src, dst string) {
 	t.Helper()
 	entries, err := os.ReadDir(src)
 	if err != nil {
@@ -279,7 +279,7 @@ func longLines(opening string) []string {
 }
 
 // writeVanillaIndex writes the strictly local decompiled fixture index.
-func writeVanillaIndex(t *testing.T, dbPath string) {
+func writeVanillaIndex(t testing.TB, dbPath string) {
 	t.Helper()
 	ctx := context.Background()
 	handle, err := db.OpenReadWrite(dbPath)
@@ -360,7 +360,7 @@ func classSourceLines() []string {
 }
 
 // copyFile copies src to dst, creating the parent directories.
-func copyFile(t *testing.T, src, dst string) {
+func copyFile(t testing.TB, src, dst string) {
 	t.Helper()
 	data, err := os.ReadFile(src)
 	if err != nil {

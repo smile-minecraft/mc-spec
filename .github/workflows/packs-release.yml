@@ -1,0 +1,128 @@
+name: Knowledge packs release
+
+# Builds the distributable knowledge packs (core, wiki, docs), guards the
+# packaged release artifacts and publishes them to GitHub Releases on demand.
+#
+# The pipeline never builds, decompiles or uploads vanilla-src: the strictly
+# local decompiled index is not part of any release, and the guard step fails
+# when a local-only artifact reaches the release directory.
+
+on:
+  schedule:
+    # Every Monday at 04:00 UTC: re-package the packs and prove the pipeline.
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the packaged artifacts as a GitHub Release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packs-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The packaging test runs with the tests package as its working directory, so
+  # the release directory is always passed as an absolute path.
+  RELEASE_DIR: ${{ github.workspace }}/dist/packs
+
+jobs:
+  package:
+    name: Package knowledge packs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Package the knowledge packs
+        env:
+          MC_SPEC_RELEASE_DIR: ${{ env.RELEASE_DIR }}
+        run: go test ./tests -run '^TestReleasePackaging$' -v
+
+      - name: Guard the packaged artifacts
+        run: ./scripts/check-release-artifacts.sh "${{ env.RELEASE_DIR }}"
+
+      - name: Assert the repository carries no local-only artifacts
+        run: go test ./tests -run '^TestRepoRootHasNoVanillaLeak$' -v
+
+      - name: List the packaged artifacts
+        run: find "${{ env.RELEASE_DIR }}" -type f | sort
+
+      - name: Upload the packaged artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: knowledge-packs
+          path: ${{ env.RELEASE_DIR }}
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish knowledge packs
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: knowledge-packs
+          path: ${{ env.RELEASE_DIR }}
+
+      - name: Guard the downloaded artifacts
+        run: ./scripts/check-release-artifacts.sh "${{ env.RELEASE_DIR }}"
+
+      - name: Resolve the release tag
+        id: tag
+        run: |
+          version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["minecraft_version"])' "${{ env.RELEASE_DIR }}/manifest.json")"
+          if [ -z "$version" ]; then
+            echo "manifest.json carries no minecraft_version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "Release tag: v$version"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          cat > release-notes.md <<EOF
+          Offline knowledge packs for Minecraft $VERSION.
+
+          Assets:
+          - core-$VERSION.db.gz: Mojang data generator reports, packet schemas and curated constraint rules (MIT)
+          - wiki-$VERSION.db.gz: cleaned minecraft.wiki sections, CC BY-SA 3.0, attribution preserved in every result
+          - docs-$VERSION.db.gz: Paper, Folia, Adventure, MiniMessage and PumpkinMC documentation
+          - manifest.json: pack manifest with kind, version, license, size and SHA-256 of every asset
+          - *.sha256: sha256sum compatible checksum files
+
+          Sync them with: mc-spec sync --version $VERSION
+
+          The strictly local vanilla-src index is never packaged or published.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ env.RELEASE_DIR }}"/* --clobber
+          else
+            gh release create "$TAG" "${{ env.RELEASE_DIR }}"/* \
+              --title "Knowledge packs $TAG" \
+              --notes-file release-notes.md
+          fi

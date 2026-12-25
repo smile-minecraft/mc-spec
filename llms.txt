@@ -1,17 +1,63 @@
 # mc-spec
 
-> Offline, sub-10ms read-only Minecraft knowledge engine (Go + pure-Go SQLite FTS5) with CLI and MCP server for protocol packets, registries, server APIs, cleaned wiki, and cross-version diffs.
+> Offline, sub-10 ms read-only Minecraft knowledge engine (Go + pure-Go SQLite FTS5) with a CLI and an MCP server for protocol packets, registries, server APIs, cleaned wiki, and cross-version diffs.
 
 ## Repository Overview
 
 - Language: Go (single static binary with `CGO_ENABLED=0`) + embedded pure-Go SQLite FTS5 (`modernc.org/sqlite`)
-- Role in `smile-minecraft` 4-repo topology: Read-only knowledge layer (alongside `mc-dev-serve`, `mc-asset`, and `BloodCraft`)
-- Offline knowledge packs: `core`, `wiki` (cleaned `minecraft.wiki`, CC BY-SA 3.0), `docs`, and strictly local-only `vanilla-src`
-- Planned CLI & MCP surface: `sync`, `index-vanilla`, `packet`, `registry`, `api`, `wiki`, `constraints`, `diff-version`, `vanilla`, `mcp`
+- Role in `smile-minecraft` 4-repo topology: read-only knowledge layer (alongside `mc-dev-serve`, `mc-asset`, and `BloodCraft`)
+- Knowledge packs: `core` (MIT, tier `primary`), `wiki` (cleaned `minecraft.wiki`, CC BY-SA 3.0, tier `secondary`), `docs` (MIT, tier `secondary`), and the strictly local-only `vanilla-src` (never committed, packaged or published, tier `primary`)
+- Local cache layout: `~/.cache/mc-spec/` with `packs/<kind>/<pack_version>.db`, `local-src/<version>.db` and `manifest.json`; override with `--cache-dir` or `MC_SPEC_CACHE_DIR`
+- Query contract: two-stage lookups — search tools return Top-K summaries only (default 10, capped 100) and drill-down tools read one record capped at 120 lines (`--max-lines` may lower the cap, never raise it)
+- Authority tiers carried on every response: `primary` (core + local vanilla-src) > `secondary` (wiki + docs) > `arbiter` (live dual-server diff)
+
+## CLI
+
+`mc-spec <command> [flags] [arguments]`. Every query command accepts `--json`, `--cache-dir DIR`, `--version VER`, `--limit N` and `--max-lines N`. Exit codes: `0` success, `1` runtime error, `2` usage error.
+
+- `mc-spec sync` (`--pack`, `--force`, `--base-url`, `--tag`): download and verify the `core`, `wiki` and `docs` packs from GitHub Releases
+- `mc-spec index-vanilla` (`--version`, required): build the strictly local decompiled vanilla index; CLI only
+- `mc-spec packet` (`--direction`, `--state`): packet id, direction, field layout
+- `mc-spec registry` (`--registry`, `--key`, `--protocol-id`, `--numeric-id`): registry entries, block states, default properties
+- `mc-spec api` (`--module`, `--deprecated`, `--read`, `--offset`): vendor API lookup and bounded symbol drill-down
+- `mc-spec wiki` (`--page`, `--section`): cleaned wiki section search and read (CC BY-SA 3.0)
+- `mc-spec constraints` (`--platform`, `--severity`, `--category`): curated thread-safety and migration rules
+- `mc-spec diff-version` (`--from`, `--to`, `--topic` / `--topics`, `--from-path`, `--to-path`): structural diff of two version packs
+- `mc-spec vanilla` (`--class`, `--method`, `--descriptor`, `--read`, `--start-line`): query the local decompiled index
+- `mc-spec mcp`: JSON-RPC 2.0 MCP server over stdio
+- `mc-spec version`, `mc-spec help`
+
+## MCP Tools (10, stdio)
+
+- `spec_sync`: download and verify knowledge packs from GitHub Releases
+- `spec_lookup_packet`: stage one packet summaries
+- `spec_lookup_registry`: stage one registry entry summaries
+- `spec_lookup_api`: stage one vendor documentation digests
+- `spec_read_symbol`: stage two symbol documentation, capped at 120 lines
+- `spec_search_wiki`: stage one wiki section summaries with CC BY-SA 3.0 attribution
+- `spec_read_wiki_section`: stage two cleaned `Page > Section` chunk, capped at 120 lines
+- `spec_check_constraints`: curated core constraint rules
+- `spec_diff_version`: compare two core packs of the local cache
+- `spec_search_vanilla`: local-only decompiled vanilla search and bounded snippet read
+
+`index-vanilla` is deliberately not exposed over MCP.
+
+## Release Pipeline
+
+- [.github/workflows/packs-release.yml](./.github/workflows/packs-release.yml): scheduled and manually dispatched packaging of `core`, `wiki` and `docs` into `<kind>-<version>.db.gz`, `*.sha256` and `manifest.json`, published to GitHub Releases
+- [scripts/check-release-artifacts.sh](./scripts/check-release-artifacts.sh): guard that rejects any non-pack asset, any `vanilla-src` / `local-src` artifact and any decompiled `.java` file
+- [docs/packs-release.md](./docs/packs-release.md): pipeline, artifact layout, manifest shape and guards
 
 ## Key Files
 
-- [README.md](./README.md): English overview, architecture, and planned CLI/MCP specification
+- [README.md](./README.md): English overview, architecture, CLI/MCP surface
 - [README.zh-TW.md](./README.zh-TW.md): Traditional Chinese overview
-- [cmd/mc-spec/main.go](./cmd/mc-spec/main.go): Binary entrypoint
-- [.github/workflows/ci.yml](./.github/workflows/ci.yml): Formatting, vet, race tests, and cross-platform static build checks
+- [cmd/mc-spec/main.go](./cmd/mc-spec/main.go): binary entrypoint
+- [cmd/mc-spec-builder/main.go](./cmd/mc-spec-builder/main.go): core knowledge pack builder
+- [internal/cli](./internal/cli): CLI commands and flags
+- [internal/mcp/tools.go](./internal/mcp/tools.go): the 10 MCP tools
+- [internal/query](./internal/query): two-stage query engine
+- [tests/latency_bench_test.go](./tests/latency_bench_test.go): offline latency benchmarks and the 10 ms P95 assertion
+- [tests/release_pack_test.go](./tests/release_pack_test.go): release packaging contract, guard checks and the repository leak audit
+- [scripts/verify.sh](./scripts/verify.sh): gofmt, vet, race tests and static build
+- [.github/workflows/ci.yml](./.github/workflows/ci.yml): formatting, vet, race tests, and cross-platform static build checks
