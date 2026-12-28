@@ -20,7 +20,9 @@ import (
 )
 
 // Version is the build version reported by "mc-spec version".
-const Version = "0.0.1-dev"
+// It is a variable so release builds can inject the tag at link time with
+// -ldflags "-X github.com/smile-minecraft/mc-spec/internal/cli.Version=...".
+var Version = "0.1.0-dev"
 
 // Exit codes.
 const (

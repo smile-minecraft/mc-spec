@@ -1,0 +1,137 @@
+name: Release
+
+# Builds the mc-spec and mc-spec-builder binaries for every supported platform
+# and publishes them to a GitHub Release.
+#
+# The tag filter is deliberately limited to v0.* so the CLI release tags never
+# collide with the Minecraft version tags (v1.21.4, v26.1, ...) that
+# packs-release.yml publishes for the knowledge packs.
+#
+# A manual workflow_dispatch run is a dry run: it builds and uploads the
+# archives as workflow artifacts but never creates a release.
+
+on:
+  push:
+    tags:
+      - 'v0.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, for example v0.1.0 (dry run only, nothing is published)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Tag pushes build the pushed tag; a manual run builds the requested version
+  # or a placeholder when the input is empty.
+  VERSION: ${{ github.event_name == 'workflow_dispatch' && (inputs.version || '0.0.0-dev') || github.ref_name }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: darwin
+            goarch: arm64
+          - goos: darwin
+            goarch: amd64
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: windows
+            goarch: amd64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build and package
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          version="${VERSION#v}"
+          suffix=""
+          if [ "$GOOS" = "windows" ]; then
+            suffix=".exe"
+          fi
+          stage="$(mktemp -d)"
+          go build -trimpath \
+            -ldflags "-s -w -X github.com/smile-minecraft/mc-spec/internal/cli.Version=${version}" \
+            -o "${stage}/mc-spec${suffix}" ./cmd/mc-spec
+          go build -trimpath \
+            -ldflags "-s -w -X main.version=${version}" \
+            -o "${stage}/mc-spec-builder${suffix}" ./cmd/mc-spec-builder
+          cp LICENSE README.md "${stage}/"
+          name="mc-spec-${VERSION}-${GOOS}-${GOARCH}"
+          mkdir -p dist
+          if [ "$GOOS" = "windows" ]; then
+            (cd "$stage" && zip -q -r "${GITHUB_WORKSPACE}/dist/${name}.zip" \
+              mc-spec.exe mc-spec-builder.exe LICENSE README.md)
+          else
+            tar -czf "dist/${name}.tar.gz" -C "$stage" \
+              mc-spec mc-spec-builder LICENSE README.md
+          fi
+          ls -l dist
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: mc-spec-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v0.')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "mc-spec ${TAG}" \
+              --generate-notes
+          fi
